@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Шашлычные тредсы</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&family=Onest:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f5f1;--card:#fff;--ink:#23201f;--mute:#6d6864;--fire:#b83216;--line:#d5d9d2;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#201c1b;--card:#2c2725;--ink:#f1ece7;--mute:#aaa19b;--fire:#ff8a5c;--line:#453d3a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#201c1b;--card:#2c2725;--ink:#f1ece7;--mute:#aaa19b;--fire:#ff8a5c;--line:#453d3a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif}
+main{max-width:52rem;margin:auto;padding:1.25rem}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;line-height:1.15;overflow-wrap:anywhere}
+h1{font-size:clamp(1.7rem,7vw,3rem);margin:.5rem 0}h1 a{color:inherit;text-decoration:none}
+a{color:var(--fire)}
+input,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+.main{background:var(--fire);color:var(--bg);border:0}
+:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
+.bar{display:flex;gap:.6rem;margin:1rem 0}.bar button{white-space:nowrap}
+form{display:grid;gap:.6rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.sections{list-style:none;padding:0;border-top:2px solid var(--ink)}
+.sections a{display:flex;justify-content:space-between;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;font:700 1.1rem Unbounded,system-ui,sans-serif;overflow-wrap:anywhere}
+.sections a:hover{color:var(--fire)}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}
+article h3{margin:0}article p{white-space:pre-wrap;margin:.5rem 0}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem}.pics img{width:100%;border-radius:8px}
+.mute{color:var(--mute)}
+</style></head><body><main>
+<h1><a href="#home">🍢 Шашлычные тредсы</a></h1>
+<p class="mute">Чатеры шашлычной в образах персонажей фильмов, мультфильмов и сериалов.</p>
+<p><button id="auth" hidden>Войти</button></p>
+<form id="login" hidden><input id="email" type="email" required placeholder="Почта" aria-label="Почта"><input id="pass" type="password" required placeholder="Пароль" aria-label="Пароль"><button class="main">Войти</button></form>
+<div class="bar"><input id="q" type="search" placeholder="Поиск по сериалу, чатеру, персонажу" aria-label="Поиск"><button id="add" class="main" hidden>Добавить тредс</button></div>
+<form id="form" hidden>
+<input id="series" list="list" required maxlength="100" placeholder="Сериал (выберите или впишите новый)" aria-label="Сериал"><datalist id="list"></datalist>
+<input id="who" required maxlength="80" placeholder="Чатер" aria-label="Чатер">
+<input id="role" required maxlength="100" placeholder="Персонаж" aria-label="Персонаж">
+<textarea id="text" rows="4" maxlength="5000" placeholder="Почему именно он (необязательно)" aria-label="Текст"></textarea>
+<label id="filebox">Картинки<input id="files" type="file" accept="image/*" multiple></label>
+<button class="main" id="save">Сохранить тредс</button>
+</form>
+<p id="msg" role="status">Загружаю тредсы…</p>
+<div id="view"></div>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Впишите свои значения из Supabase (публичный ключ, НЕ secret)
+const SUPABASE_URL='https://bsibfclxkajtmbruvjcl.supabase.co';
+const SUPABASE_KEY='sb_publishable_SkUKZNmnP4GjJYxGMB7RHA_04sVuW3D';
+const $=id=>document.getElementById(id);
+let items=[],db,canWrite=false;
+const key=s=>s.trim().toLowerCase();
+const slug=s=>'s-'+[...key(s)].map(c=>c.codePointAt(0).toString(36)).join('-');
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+function card(t){
+  const a=el('article');
+  a.append(el('h3',t.who+' — '+t.role),el('div',t.series,'mute'));
+  if(t.text)a.append(el('p',t.text));
+  const pics=el('div','','pics');
+  (t.images||[]).forEach(id=>{const i=el('img');i.src=db.storage.from('pics').getPublicUrl(id).data.publicUrl;i.alt=t.role;i.loading='lazy';pics.append(i)});
+  a.append(pics);
+  if(canWrite){const b=el('button','Удалить');let sure=false;
+    b.onclick=async()=>{if(!sure){sure=true;b.textContent='Точно удалить?';return}
+      const {error}=await db.from('threads').delete().eq('id',t.id);
+      if(error){$('msg').textContent='Не получилось удалить: '+error.message;return}
+      if(t.images.length)await db.storage.from('pics').remove(t.images);
+      load()};
+    a.append(b)}
+  return a;
+}
+function render(){
+  const groups=new Map();
+  items.forEach(t=>{const k=slug(t.series);if(!groups.has(k))groups.set(k,{name:t.series,list:[]});groups.get(k).list.push(t)});
+  $('list').replaceChildren(...[...groups.values()].map(g=>{const o=el('option');o.value=g.name;return o}));
+  const v=$('view'),q=key($('q').value),g=groups.get(location.hash.slice(1));
+  v.replaceChildren();
+  if(q){const f=items.filter(t=>key([t.series,t.who,t.role,t.text||''].join(' ')).includes(q));
+    v.append(...f.map(card));if(!f.length)v.append(el('p','Ничего не нашлось.'))}
+  else if(g){const back=el('a','Все разделы');back.href='#home';v.append(back,el('h2',g.name),...g.list.map(card))}
+  else{const ul=el('ul','','sections');
+    [...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru')).forEach(([k,s])=>{
+      const li=el('li'),a=el('a');a.href='#'+k;a.append(el('span',s.name),el('span',String(s.list.length),'mute'));li.append(a);ul.append(li)});
+    v.append(items.length?ul:el('p','Тредсов пока нет. Первый добавленный тредс создаст раздел своего сериала.'))}
+}
+$('q').oninput=render;addEventListener('hashchange',()=>{$('q').value='';render()});
+$('add').onclick=()=>{$('form').hidden=!$('form').hidden};
+$('form').onsubmit=async e=>{
+  e.preventDefault();$('save').disabled=true;$('msg').textContent='Сохраняю…';
+  const images=[];
+  try{
+    for(const f of $('files').files){
+      const name=crypto.randomUUID()+'.'+(f.name.split('.').pop()||'jpg').toLowerCase();
+      const {error}=await db.storage.from('pics').upload(name,f);
+      if(error)throw error;
+      images.push(name);
+    }
+    let series=$('series').value.trim();
+    const same=items.find(t=>key(t.series)===key(series));if(same)series=same.series;
+    const {error}=await db.from('threads').insert({series,who:$('who').value.trim(),role:$('role').value.trim(),text:$('text').value.trim(),images});
+    if(error)throw error;
+    $('form').reset();$('form').hidden=true;$('msg').textContent='Тредс сохранён.';
+    await load();
+  }catch(err){
+    if(images.length)await db.storage.from('pics').remove(images);
+    $('msg').textContent='Не получилось сохранить: '+err.message;
+  }
+  $('save').disabled=false;
+};
+async function load(){
+  const all=[];
+  for(let from=0;;from+=1000){
+    const {data,error}=await db.from('threads').select('*').order('id',{ascending:false}).range(from,from+999);
+    if(error){$('msg').textContent='Не получилось загрузить тредсы: '+error.message;return}
+    all.push(...data);if(data.length<1000)break;
+  }
+  items=all;render();
+}
+if(!window.supabase||SUPABASE_URL.includes('ВСТАВЬТЕ')){$('msg').textContent='Сайт ещё не подключён к Supabase. Впишите адрес и ключ в index.html.'}
+else{
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  db.auth.onAuthStateChange((ev,session)=>{
+    canWrite=!!session;
+    $('auth').hidden=false;$('auth').textContent=session?'Выйти':'Войти';
+    $('add').hidden=!session;if(!session)$('form').hidden=true;else $('login').hidden=true;
+    render();
+  });
+  $('auth').onclick=async()=>{if(canWrite)await db.auth.signOut();else $('login').hidden=!$('login').hidden};
+  $('login').onsubmit=async e=>{e.preventDefault();
+    const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value});
+    $('msg').textContent=error?'Не получилось войти: проверьте почту и пароль.':'';
+    if(!error)$('login').reset()};
+  load().then(()=>{if($('msg').textContent==='Загружаю тредсы…')$('msg').textContent=''});
+}
+</script></body></html>
