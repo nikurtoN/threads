@@ -70,6 +70,45 @@ async function move(list,i,step){
   for(const [n,t] of a.entries())if(!await save(t.id,{pos:n+1}))break;
   await load();
 }
+function edit(a,t){
+  const f=el('form');f.style.cssText='border:0;padding:0';
+  const field=(label,value,tag,required)=>{const l=el('label',label),i=el(tag||'input');i.value=value;i.required=!!required;if(tag)i.rows=4;l.append(i);f.append(l);return i};
+  const series=field('Сериал',t.series,'',true),who=field('Чатер',t.who,'',true),nick=field('Никнейм',t.nick||''),
+    role=field('Персонаж',t.role,'',true),text=field('Почему именно он',t.text||'','textarea');
+  const drop=(t.images||[]).map((name,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';l.append(c,' Убрать картинку '+(i+1));f.append(l);return [name,c]});
+  const files=el('input');files.type='file';files.accept='image/*';files.multiple=true;
+  const more=el('label','Добавить картинки');more.append(files);
+  const ok=el('button','Сохранить изменения','main'),no=el('button','Отмена'),note=el('output');no.type='button';no.onclick=render;
+  f.append(more,ok,no,note);
+  f.onsubmit=async e=>{
+    e.preventDefault();ok.disabled=no.disabled=true;note.textContent='Сохраняю…';
+    const added=[];
+    try{
+      for(const file of files.files){
+        const name=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'jpg').toLowerCase();
+        const {error}=await db.storage.from('pics').upload(name,file);
+        if(error)throw error;
+        added.push(name);
+      }
+      let title=series.value.trim();
+      const same=items.find(x=>key(x.series)===key(title));if(same&&key(title)!==key(t.series))title=same.series;
+      const removed=drop.filter(d=>d[1].checked).map(d=>d[0]);
+      const values={series:title,who:who.value.trim(),nick:nick.value.trim(),role:role.value.trim(),text:text.value.trim(),
+        images:[...(t.images||[]).filter(x=>!removed.includes(x)),...added]};
+      if(key(title)!==key(t.series))values.pos=Math.max(0,...items.filter(x=>key(x.series)===key(title)).map(x=>x.pos||0))+1;
+      const {data,error}=await db.from('threads').update(values).eq('id',t.id).select();
+      if(error)throw error;
+      if(!data.length)throw new Error('нет прав на изменение, выполните update.sql');
+      if(removed.length)await db.storage.from('pics').remove(removed);
+      $('msg').textContent='Изменения сохранены.';
+      await load();
+    }catch(err){
+      if(added.length)await db.storage.from('pics').remove(added);
+      note.textContent='Не получилось сохранить: '+err.message;ok.disabled=no.disabled=false;
+    }
+  };
+  a.replaceChildren(f);
+}
 function card(t,list){
   const a=el('article');
   a.append(el('h3',t.who+' — '+t.role),el('div',[t.nick,$('q').value.trim()?t.series:''].filter(Boolean).join(', '),'mute'));
@@ -87,8 +126,8 @@ function card(t,list){
     if(list){const i=list.indexOf(t);
       [['↑ Выше',-1],['↓ Ниже',1]].forEach(([label,step])=>{const m=el('button',label);m.disabled=!list[i+step];
         m.onclick=()=>{bar.querySelectorAll('button').forEach(x=>x.disabled=true);move(list,i,step)};bar.append(m)})}
-    const n=el('button','Никнейм');
-    n.onclick=async()=>{const v=prompt('Никнейм чатера',t.nick||'');if(v!==null&&await save(t.id,{nick:v.trim()}))load()};
+    const n=el('button','Редактировать');
+    n.onclick=()=>edit(a,t);
     bar.append(n,b);a.append(bar)}
   return a;
 }
@@ -165,10 +204,10 @@ if(!window.supabase||typeof SUPABASE_URL==='undefined'||SUPABASE_URL.includes('�
 else{
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   db.auth.onAuthStateChange((ev,session)=>{
-    canWrite=admin&&!!session;
+    const before=canWrite;canWrite=admin&&!!session;
     $('auth').hidden=!admin;$('auth').textContent=session?'Выйти':'Войти';
     $('add').hidden=!canWrite;if(!canWrite)$('form').hidden=true;$('login').hidden=!admin||!!session;
-    render();
+    if(before!==canWrite)render();
   });
   $('auth').onclick=async()=>{if(canWrite)await db.auth.signOut();else $('login').hidden=!$('login').hidden};
   $('login').onsubmit=async e=>{e.preventDefault();
