@@ -56,6 +56,7 @@ const SUPABASE_URL='https://bsibfclxkajtmbruvjcl.supabase.co';
 const SUPABASE_KEY='sb_publishable_SkUKZNmnP4GjJYxGMB7RHA_04sVuW3D';
 const $=id=>document.getElementById(id);
 let items=[],db,canWrite=false;
+let admin=false;try{admin=sessionStorage.getItem('admin')==='1'}catch(e){}
 const key=s=>s.trim().toLowerCase();
 const slug=s=>'s-'+[...key(s)].map(c=>c.codePointAt(0).toString(36)).join('-');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
@@ -142,9 +143,9 @@ if(!window.supabase||SUPABASE_URL.includes('ВСТАВЬТЕ')){$('msg').textCon
 else{
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   db.auth.onAuthStateChange((ev,session)=>{
-    canWrite=!!session;
-    $('auth').hidden=false;$('auth').textContent=session?'Выйти':'Войти';
-    $('add').hidden=!session;if(!session)$('form').hidden=true;else $('login').hidden=true;
+    canWrite=admin&&!!session;
+    $('auth').hidden=!admin;$('auth').textContent=session?'Выйти':'Войти';
+    $('add').hidden=!canWrite;if(!canWrite)$('form').hidden=true;$('login').hidden=!admin||!!session;
     render();
   });
   $('auth').onclick=async()=>{if(canWrite)await db.auth.signOut();else $('login').hidden=!$('login').hidden};
