@@ -24,7 +24,7 @@ form{display:grid;gap:.6rem;background:var(--card);border:1px solid var(--line);
 .sections a:hover{color:var(--fire)}
 article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}
 article h3{margin:0}article p{white-space:pre-wrap;margin:.5rem 0}
-.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem}.pics img{width:100%;border-radius:8px}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem}.pics img{width:100%;max-height:24rem;object-fit:contain;border-radius:8px}
 .mute{color:var(--mute)}
 </style></head><body><main>
 <h1><a href="#home">🍢 Шашлычные тредсы</a></h1>
@@ -33,7 +33,8 @@ article h3{margin:0}article p{white-space:pre-wrap;margin:.5rem 0}
 <form id="login" hidden><input id="email" type="email" required placeholder="Почта" aria-label="Почта"><input id="pass" type="password" required placeholder="Пароль" aria-label="Пароль"><button class="main">Войти</button></form>
 <div class="bar"><input id="q" type="search" placeholder="Поиск по сериалу, чатеру, персонажу" aria-label="Поиск"><button id="add" class="main" hidden>Добавить тредс</button></div>
 <form id="form" hidden>
-<input id="series" list="list" required maxlength="100" placeholder="Сериал (выберите или впишите новый)" aria-label="Сериал"><datalist id="list"></datalist>
+<select id="pick" aria-label="Сериал" style="font:inherit;padding:.6rem;border-radius:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);width:100%"></select>
+<input id="series" required maxlength="100" placeholder="Название нового сериала" aria-label="Название нового сериала">
 <div id="people" style="display:grid;gap:.6rem"></div>
 <button type="button" id="more">Добавить ещё персонажа</button>
 <button class="main" id="save">Сохранить всё</button>
@@ -41,6 +42,7 @@ article h3{margin:0}article p{white-space:pre-wrap;margin:.5rem 0}
 <template id="tpl"><fieldset style="display:grid;gap:.6rem;border:1px solid var(--line);border-radius:8px;min-width:0">
 <legend></legend>
 <input name="who" required maxlength="80" placeholder="Чатер" aria-label="Чатер">
+<input name="nick" maxlength="80" placeholder="Никнейм (например, @nick)" aria-label="Никнейм">
 <input name="role" required maxlength="100" placeholder="Персонаж" aria-label="Персонаж">
 <textarea name="text" rows="3" maxlength="5000" placeholder="Почему именно он (необязательно)" aria-label="Текст"></textarea>
 <label>Картинки<input name="files" type="file" accept="image/*" multiple></label>
@@ -50,19 +52,27 @@ article h3{margin:0}article p{white-space:pre-wrap;margin:.5rem 0}
 <p id="msg" role="status">Загружаю тредсы…</p>
 <div id="view"></div>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
-// Впишите свои значения из Supabase (публичный ключ, НЕ secret)
-const SUPABASE_URL='https://bsibfclxkajtmbruvjcl.supabase.co';
-const SUPABASE_KEY='sb_publishable_SkUKZNmnP4GjJYxGMB7RHA_04sVuW3D';
 const $=id=>document.getElementById(id);
 let items=[],db,canWrite=false;
 let admin=false;try{admin=sessionStorage.getItem('admin')==='1'}catch(e){}
 const key=s=>s.trim().toLowerCase();
 const slug=s=>'s-'+[...key(s)].map(c=>c.codePointAt(0).toString(36)).join('-');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
-function card(t){
+async function save(id,values){
+  const {error}=await db.from('threads').update(values).eq('id',id);
+  if(error)$('msg').textContent='Не получилось сохранить: '+error.message;
+  return !error;
+}
+async function move(list,i,step){
+  const a=[...list];[a[i],a[i+step]]=[a[i+step],a[i]];
+  for(const [n,t] of a.entries())if(!await save(t.id,{pos:n+1}))break;
+  await load();
+}
+function card(t,list){
   const a=el('article');
-  a.append(el('h3',t.who+' — '+t.role),el('div',t.series,'mute'));
+  a.append(el('h3',t.who+' — '+t.role),el('div',[t.nick,$('q').value.trim()?t.series:''].filter(Boolean).join(', '),'mute'));
   if(t.text)a.append(el('p',t.text));
   const pics=el('div','','pics');
   (t.images||[]).forEach(id=>{const i=el('img');i.src=db.storage.from('pics').getPublicUrl(id).data.publicUrl;i.alt=t.role;i.loading='lazy';pics.append(i)});
@@ -73,23 +83,33 @@ function card(t){
       if(error){$('msg').textContent='Не получилось удалить: '+error.message;return}
       if(t.images.length)await db.storage.from('pics').remove(t.images);
       load()};
-    a.append(b)}
+    const bar=el('div');bar.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem';
+    if(list){const i=list.indexOf(t);
+      [['↑ Выше',-1],['↓ Ниже',1]].forEach(([label,step])=>{const m=el('button',label);m.disabled=!list[i+step];
+        m.onclick=()=>{bar.querySelectorAll('button').forEach(x=>x.disabled=true);move(list,i,step)};bar.append(m)})}
+    const n=el('button','Никнейм');
+    n.onclick=async()=>{const v=prompt('Никнейм чатера',t.nick||'');if(v!==null&&await save(t.id,{nick:v.trim()}))load()};
+    bar.append(n,b);a.append(bar)}
   return a;
 }
 function render(){
   const groups=new Map();
   items.forEach(t=>{const k=slug(t.series);if(!groups.has(k))groups.set(k,{name:t.series,list:[]});groups.get(k).list.push(t)});
-  $('list').replaceChildren(...[...groups.values()].map(g=>{const o=el('option');o.value=g.name;return o}));
+  const pick=$('pick'),was=pick.value;
+  pick.replaceChildren(new Option('➕ Новый сериал',''),...[...groups.values()].map(g=>new Option(g.name,g.name)));
+  pick.value=[...pick.options].some(o=>o.value===was)?was:'';syncPick();
   const v=$('view'),q=key($('q').value),g=groups.get(location.hash.slice(1));
   v.replaceChildren();
-  if(q){const f=items.filter(t=>key([t.series,t.who,t.role,t.text||''].join(' ')).includes(q));
-    v.append(...f.map(card));if(!f.length)v.append(el('p','Ничего не нашлось.'))}
-  else if(g){const back=el('a','Все разделы');back.href='#home';v.append(back,el('h2',g.name),...g.list.map(card))}
+  if(q){const f=items.filter(t=>key([t.series,t.who,t.nick||'',t.role,t.text||''].join(' ')).includes(q));
+    v.append(...f.map(t=>card(t)));if(!f.length)v.append(el('p','Ничего не нашлось.'))}
+  else if(g){const back=el('a','Все разделы');back.href='#home';v.append(back,el('h2',g.name),...g.list.map(t=>card(t,g.list)))}
   else{const ul=el('ul','','sections');
     [...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru')).forEach(([k,s])=>{
       const li=el('li'),a=el('a');a.href='#'+k;a.append(el('span',s.name),el('span',String(s.list.length),'mute'));li.append(a);ul.append(li)});
     v.append(items.length?ul:el('p','Тредсов пока нет. Первый добавленный тредс создаст раздел своего сериала.'))}
 }
+function syncPick(){const v=$('pick').value,i=$('series');i.hidden=i.required=!v;i.hidden=!!v;i.required=!v}
+$('pick').onchange=syncPick;
 $('q').oninput=render;addEventListener('hashchange',()=>{$('q').value='';render()});
 $('add').onclick=()=>{$('form').hidden=!$('form').hidden};
 const blocks=()=>[...$('people').children];
@@ -105,7 +125,7 @@ $('form').onsubmit=async e=>{
   e.preventDefault();$('save').disabled=true;
   const images=[];
   try{
-    let series=$('series').value.trim();
+    let series=$('pick').value||$('series').value.trim();
     const same=items.find(t=>key(t.series)===key(series));if(same)series=same.series;
     const rows=[],all=blocks();
     for(const [i,b] of all.entries()){
@@ -117,11 +137,13 @@ $('form').onsubmit=async e=>{
         if(error)throw error;
         images.push(name);mine.push(name);
       }
-      rows.push({series,who:val('who'),role:val('role'),text:val('text'),images:mine});
+      rows.push({series,who:val('who'),nick:val('nick'),role:val('role'),text:val('text'),images:mine});
     }
-    const {error}=await db.from('threads').insert(rows.reverse());
+    const last=Math.max(0,...items.filter(t=>key(t.series)===key(series)).map(t=>t.pos||0));
+    rows.forEach((r,i)=>r.pos=last+i+1);
+    const {error}=await db.from('threads').insert(rows);
     if(error)throw error;
-    $('note').textContent='';$('form').reset();$('people').replaceChildren();addPerson();$('form').hidden=true;
+    $('note').textContent='';$('form').reset();syncPick();$('people').replaceChildren();addPerson();$('form').hidden=true;
     $('msg').textContent='Сохранено персонажей: '+rows.length;
     await load();
   }catch(err){
@@ -133,13 +155,13 @@ $('form').onsubmit=async e=>{
 async function load(){
   const all=[];
   for(let from=0;;from+=1000){
-    const {data,error}=await db.from('threads').select('*').order('id',{ascending:false}).range(from,from+999);
+    const {data,error}=await db.from('threads').select('*').order('pos').order('id',{ascending:false}).range(from,from+999);
     if(error){$('msg').textContent='Не получилось загрузить тредсы: '+error.message;return}
     all.push(...data);if(data.length<1000)break;
   }
   items=all;render();
 }
-if(!window.supabase||SUPABASE_URL.includes('ВСТАВЬТЕ')){$('msg').textContent='Сайт ещё не подключён к Supabase. Впишите адрес и ключ в index.html.'}
+if(!window.supabase||typeof SUPABASE_URL==='undefined'||SUPABASE_URL.includes('ВСТАВЬТЕ')){$('msg').textContent='Сайт ещё не подключён к Supabase. Впишите адрес и ключ в config.js.'}
 else{
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   db.auth.onAuthStateChange((ev,session)=>{
