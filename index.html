@@ -34,11 +34,18 @@ article h3{margin:0}article p{white-space:pre-wrap;margin:.5rem 0}
 <div class="bar"><input id="q" type="search" placeholder="Поиск по сериалу, чатеру, персонажу" aria-label="Поиск"><button id="add" class="main" hidden>Добавить тредс</button></div>
 <form id="form" hidden>
 <input id="series" list="list" required maxlength="100" placeholder="Сериал (выберите или впишите новый)" aria-label="Сериал"><datalist id="list"></datalist>
-<input id="who" required maxlength="80" placeholder="Чатер" aria-label="Чатер">
-<input id="role" required maxlength="100" placeholder="Персонаж" aria-label="Персонаж">
-<textarea id="text" rows="4" maxlength="5000" placeholder="Почему именно он (необязательно)" aria-label="Текст"></textarea>
-<label id="filebox">Картинки<input id="files" type="file" accept="image/*" multiple></label>
-<button class="main" id="save">Сохранить тредс</button>
+<div id="people" style="display:grid;gap:.6rem"></div>
+<button type="button" id="more">Добавить ещё персонажа</button>
+<button class="main" id="save">Сохранить всё</button>
+<output id="note"></output>
+<template id="tpl"><fieldset style="display:grid;gap:.6rem;border:1px solid var(--line);border-radius:8px;min-width:0">
+<legend></legend>
+<input name="who" required maxlength="80" placeholder="Чатер" aria-label="Чатер">
+<input name="role" required maxlength="100" placeholder="Персонаж" aria-label="Персонаж">
+<textarea name="text" rows="3" maxlength="5000" placeholder="Почему именно он (необязательно)" aria-label="Текст"></textarea>
+<label>Картинки<input name="files" type="file" accept="image/*" multiple></label>
+<button type="button">Убрать этого персонажа</button>
+</fieldset></template>
 </form>
 <p id="msg" role="status">Загружаю тредсы…</p>
 <div id="view"></div>
@@ -84,25 +91,41 @@ function render(){
 }
 $('q').oninput=render;addEventListener('hashchange',()=>{$('q').value='';render()});
 $('add').onclick=()=>{$('form').hidden=!$('form').hidden};
+const blocks=()=>[...$('people').children];
+function number(){blocks().forEach((b,i,all)=>{b.querySelector('legend').textContent='Персонаж '+(i+1);b.querySelector('button').hidden=all.length===1})}
+function addPerson(){
+  const b=$('tpl').content.firstElementChild.cloneNode(true);
+  b.querySelector('button').onclick=()=>{b.remove();number()};
+  $('people').append(b);number();return b;
+}
+addPerson();
+$('more').onclick=()=>addPerson().querySelector('input').focus();
 $('form').onsubmit=async e=>{
-  e.preventDefault();$('save').disabled=true;$('msg').textContent='Сохраняю…';
+  e.preventDefault();$('save').disabled=true;
   const images=[];
   try{
-    for(const f of $('files').files){
-      const name=crypto.randomUUID()+'.'+(f.name.split('.').pop()||'jpg').toLowerCase();
-      const {error}=await db.storage.from('pics').upload(name,f);
-      if(error)throw error;
-      images.push(name);
-    }
     let series=$('series').value.trim();
     const same=items.find(t=>key(t.series)===key(series));if(same)series=same.series;
-    const {error}=await db.from('threads').insert({series,who:$('who').value.trim(),role:$('role').value.trim(),text:$('text').value.trim(),images});
+    const rows=[],all=blocks();
+    for(const [i,b] of all.entries()){
+      $('note').textContent=$('msg').textContent='Сохраняю: '+(i+1)+' из '+all.length+'…';
+      const val=n=>b.querySelector('[name='+n+']').value.trim(),mine=[];
+      for(const f of b.querySelector('[name=files]').files){
+        const name=crypto.randomUUID()+'.'+(f.name.split('.').pop()||'jpg').toLowerCase();
+        const {error}=await db.storage.from('pics').upload(name,f);
+        if(error)throw error;
+        images.push(name);mine.push(name);
+      }
+      rows.push({series,who:val('who'),role:val('role'),text:val('text'),images:mine});
+    }
+    const {error}=await db.from('threads').insert(rows.reverse());
     if(error)throw error;
-    $('form').reset();$('form').hidden=true;$('msg').textContent='Тредс сохранён.';
+    $('note').textContent='';$('form').reset();$('people').replaceChildren();addPerson();$('form').hidden=true;
+    $('msg').textContent='Сохранено персонажей: '+rows.length;
     await load();
   }catch(err){
     if(images.length)await db.storage.from('pics').remove(images);
-    $('msg').textContent='Не получилось сохранить: '+err.message;
+    $('note').textContent=$('msg').textContent='Не получилось сохранить: '+err.message;
   }
   $('save').disabled=false;
 };
