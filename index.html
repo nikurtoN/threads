@@ -81,6 +81,7 @@ article{max-width:46rem}.pics img{max-height:26rem}
 </fieldset></template>
 </form>
 <p id="msg" role="status">Загружаю тредсы…</p>
+<section id="polls"></section>
 <div id="view"></div>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -247,4 +248,5 @@ else{
     if(!error)$('login').reset()};
   load().then(()=>{if($('msg').textContent==='Загружаю тредсы…')$('msg').textContent=''});
 }
-</script></body></html>
+</script>
+<script src="polls.js"></script></body></html>
