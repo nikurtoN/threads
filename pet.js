@@ -58,3 +58,32 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 })();
+
+// снег
+(()=>{
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const c=document.createElement('canvas'),g=c.getContext('2d');
+c.setAttribute('aria-hidden','true');
+c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15';
+document.body.append(c);
+let W,H,flakes=[],last=performance.now();
+const flake=y=>({x:Math.random()*W,y,r:1+Math.random()*2.5,s:25+Math.random()*45,p:Math.random()*6.3});
+function size(){
+  const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+  flakes=Array.from({length:Math.min(160,Math.round(W*H/9000))},()=>flake(Math.random()*H));
+}
+addEventListener('resize',size);size();
+function fall(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const light=document.documentElement.classList.contains('light');
+  g.clearRect(0,0,W,H);
+  g.fillStyle=light?'#fff':'#ffffffb0';g.shadowColor=light?'#3a4f8c':'transparent';g.shadowBlur=light?4:0;
+  for(const f of flakes){
+    f.y+=f.s*dt;f.p+=dt;f.x+=Math.sin(f.p)*15*dt;
+    if(f.y>H+5)Object.assign(f,flake(-5));
+    g.beginPath();g.arc(f.x,f.y,f.r,0,6.3);g.fill();
+  }
+  requestAnimationFrame(fall);
+}
+requestAnimationFrame(fall);
+})();
