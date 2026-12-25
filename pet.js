@@ -26,24 +26,35 @@ let x=side===0?Math.random()*W():side===1?0:W(),
 // меню выбора обезьяны: правая кнопка мыши или долгое нажатие на телефоне
 const menu=document.createElement('div');
 menu.hidden=true;
-menu.style.cssText='position:fixed;z-index:30;display:grid;gap:.3rem;padding:.4rem;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px #0008';
+menu.style.cssText='position:fixed;z-index:30;display:flex;gap:.3rem;padding:.4rem;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px #0008';
 const items=Object.keys(pets).map(name=>{
-  const b=document.createElement('button');b.type='button';
-  b.onclick=()=>{choice=name;pet.src=pets[name];menu.hidden=true;try{localStorage.setItem('pet',name)}catch(e){}};
+  const b=document.createElement('button');b.type='button';b.title=name;b.style.padding='.35rem';
+  const pic=document.createElement('img');pic.src=pets[name];pic.alt=name;pic.draggable=false;
+  pic.style.cssText='display:block;width:56px;height:56px;object-fit:contain';b.append(pic);
+  b.onclick=()=>{choice=name;pet.src=pets[name];closeMenu();try{localStorage.setItem('pet',name)}catch(e){}};
   menu.append(b);return [name,b];
 });
 document.body.append(menu);
 let press;
+function closeMenu(){
+  if(menu.hidden)return;
+  menu.hidden=true;
+  if(calm)return;
+  // сразу подпрыгивает и бежит дальше
+  vx=(Math.random()<.5?-1:1)*(150+Math.random()*150);
+  vy=-(700+Math.random()*300);
+  think=1+Math.random()*2;
+}
 function openMenu(cx,cy){
   held=false;vx=vy=0;pet.style.cursor='grab';
-  items.forEach(([name,b])=>b.textContent=(name===choice?'✓ ':'')+name);
+  items.forEach(([name,b])=>{b.style.borderColor=name===choice?'var(--fire)':'var(--line)';b.setAttribute('aria-pressed',name===choice)});
   menu.hidden=false;
   menu.style.left=Math.max(0,Math.min(cx,document.documentElement.clientWidth-menu.offsetWidth))+'px';
   menu.style.top=Math.max(0,Math.min(cy,innerHeight-menu.offsetHeight))+'px';
 }
 pet.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(press);openMenu(e.clientX,e.clientY)});
-addEventListener('pointerdown',e=>{if(!menu.contains(e.target))menu.hidden=true},true);
-addEventListener('keydown',e=>{if(e.key==='Escape')menu.hidden=true});
+addEventListener('pointerdown',e=>{if(!menu.contains(e.target))closeMenu()},true);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 
 pet.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
