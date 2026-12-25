@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 Onest,system-
 main{max-width:64rem;margin:auto;padding:1rem}
 header{text-align:center}
 header a{display:block;color:inherit;text-decoration:none}
-.sign{display:block;width:100%;max-width:40rem;margin:auto;mix-blend-mode:screen}
+.sign{display:block;width:100%;max-width:40rem;margin:auto;mix-blend-mode:normal}
 h1{font:900 clamp(1.6rem,6vw,2.4rem)/1.2 Unbounded,system-ui,sans-serif;margin:0 0 .6rem}
 h1 span{background:var(--fire);color:#000;border-radius:.25em;padding:0 .25em;margin-left:.15em;box-shadow:0 0 24px #ff900088}
 h2{font-family:Unbounded,system-ui,sans-serif;overflow-wrap:anywhere;border-left:5px solid var(--fire);padding-left:.7rem}
@@ -59,15 +59,16 @@ header p{font-size:1rem}
 article{max-width:46rem}.pics img{max-height:26rem}
 .pics img{background:#01030a}
 /* светлая тема */
-:root.light{color-scheme:light;--bg:#eef2fb;--card:#fff;--ink:#101a36;--mute:#515d80;--line:#c6d0ea;--fire:#d96a00}
-:root.light body{background:radial-gradient(ellipse 80% 60% at 50% 0,#cfdcff 0,var(--bg) 75%) fixed,var(--bg)}
-:root.light h1 span{background:#ff9000}
-:root.light header a{background:#01030e;border-radius:12px;color:#fff;padding:.5rem 1rem 1rem;margin-top:3.5rem}
-:root.light .pics img{background:#e3e9f7}
-#theme{position:absolute;top:calc(env(safe-area-inset-top,0px) + .75rem);right:.75rem;width:auto;z-index:2}
+:root.light{color-scheme:light;--bg:#cbd5ea;--card:#e3e9f6;--ink:#17234a;--mute:#47537a;--line:#aab8da;--fire:#b85a00}
+:root.light body{background:radial-gradient(ellipse 80% 60% at 50% 0,#dde5f5 0,var(--bg) 75%) fixed,var(--bg)}
+:root.light .main,:root.light h1 span{background:#ff9000;border-color:#ff9000}
+:root.light .sign{filter:drop-shadow(0 0 2px #17234a) drop-shadow(0 0 7px #17234acc)}
+:root.light .pics img{background:#d5ddef}
+#theme{position:fixed;right:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);width:auto;z-index:5;border-radius:50%;width:3.2rem;height:3.2rem;padding:0;font-size:1.3rem;box-shadow:0 4px 14px #0005}
+main{padding-bottom:5rem}
 </style></head><body><main>
 <button id="theme" type="button"></button>
-<header><a href="#home"><img class="sign" src="sign.jpg" alt="Неоновая вывеска urtoN с обезьянкой"><h1>urtoN <span>threads</span></h1></a>
+<header><a href="#home"><img class="sign" src="sign.png" alt="Неоновая вывеска urtoN с обезьянкой"><h1>urtoN <span>threads</span></h1></a>
 <p class="mute">Чатеры urtoN в образах персонажей фильмов, мультфильмов и сериалов.</p></header>
 <p><button id="auth" hidden>Войти</button></p>
 <form id="login" hidden><input id="email" type="email" required placeholder="Почта" aria-label="Почта"><input id="pass" type="password" required placeholder="Пароль" aria-label="Пароль"><button class="main">Войти</button></form>
@@ -261,7 +262,7 @@ else{
 <script src="polls.js"></script>
 <script>
 (()=>{const b=document.getElementById('theme'),r=document.documentElement;
-const label=()=>b.textContent=r.classList.contains('light')?'🌙':'☀️';
+const label=()=>{const l=r.classList.contains('light');b.textContent=l?'🌙':'☀️';b.title=l?'Тёмная тема':'Светлая тема';b.setAttribute('aria-label',b.title)};
 b.onclick=()=>{const light=r.classList.toggle('light');try{localStorage.setItem('theme',light?'light':'dark')}catch(e){}label()};
 label()})();
 </script></body></html>
