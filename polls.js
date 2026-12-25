@@ -39,14 +39,31 @@ async function pollCard(p){
     const {data,error}=await db.from('votes').select('id,suggestion').eq('poll_id',p.id).not('suggestion','is',null).order('id');
     if(error)fail(error);
     else if(data.length){a.append(el('h4','Предложенные варианты'));
-      data.forEach(v=>{const row=el('p',v.suggestion+' ');row.append(button('✕',async()=>{await db.from('votes').delete().eq('id',v.id);draw()}));a.append(row)})}
+      data.forEach(v=>{const row=el('p',v.suggestion+' ');
+        row.append(button('Добавить в опрос',async()=>{const {error}=await db.rpc('accept_suggestion',{p:p.id,s:v.suggestion});if(error)fail(error);draw()},'main'),' ');
+        row.append(button('✕',async()=>{await db.from('votes').delete().eq('id',v.id);draw()}));a.append(row)})}
     const bar=el('div');bar.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem';
     bar.append(button(p.closed?'Открыть опрос':'Закрыть опрос',async()=>{const {error}=await db.from('polls').update({closed:!p.closed}).eq('id',p.id);if(error)fail(error);draw()}));
     let sure=false;const del=button('Удалить опрос',async()=>{if(!sure){sure=true;del.textContent='Точно удалить?';return}
       const {error}=await db.from('polls').delete().eq('id',p.id);if(error)fail(error);draw()});
-    bar.append(del);a.append(bar);
+    bar.prepend(button('Редактировать опрос',()=>edit(a,p)));bar.append(del);a.append(bar);
   }
   return a;
+}
+function edit(a,p){
+  const f=el('form'),q=el('input'),list=el('div');f.style.cssText='border:0;padding:0';list.style.cssText='display:grid;gap:.5rem';
+  q.value=p.question;q.required=true;q.setAttribute('aria-label','Вопрос');
+  const add=(value,old)=>{const row=el('div'),i=el('input');row.style.cssText='display:flex;gap:.5rem';
+    i.value=value;i.required=true;i.maxLength=200;i.old=old;i.setAttribute('aria-label','Вариант');
+    row.append(i,button('✕',()=>row.remove()));list.append(row);return i};
+  p.options.forEach((o,n)=>add(o,n+1));
+  f.append(q,list,button('Добавить вариант',()=>add('',null).focus()),el('button','Сохранить изменения','main'),button('Отмена',draw));
+  f.onsubmit=async e=>{e.preventDefault();
+    const inputs=[...list.querySelectorAll('input')],opts=inputs.map(i=>i.value.trim());
+    if(opts.filter(Boolean).length<2||opts.some(x=>!x)){$('msg').textContent='Нужно хотя бы два непустых варианта.';return}
+    const {error}=await db.rpc('edit_poll',{p:p.id,q:q.value.trim(),opts,keep:inputs.map(i=>i.old)});
+    if(error)fail(error);else draw()};
+  a.replaceChildren(f);
 }
 function createForm(){
   const d=el('details'),f=el('form'),q=el('input'),o=el('textarea');
