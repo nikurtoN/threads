@@ -5,6 +5,7 @@
 <link rel="icon" type="image/png" href="monkey.png">
 <link rel="apple-touch-icon" href="monkey.png">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Onest:wght@400;600;700&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light')}catch(e){}</script>
 <style>
 :root{color-scheme:dark;--bg:#000;--card:#121212;--ink:#fff;--mute:#a3a3a3;--fire:#ff9000;--line:#2a2a2a;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -44,9 +45,9 @@ header p{font-size:1.25rem}
 .sections a{min-height:11rem;padding:1.6rem;font-size:1.6rem}
 .sections .mute{font-size:.95rem}
 /* синяя тема и крупный масштаб */
-:root{--bg:#030a1c;--card:#0a1532;--mute:#aebbe0;--line:#1c2d5c}
+:root{--bg:#01030e;--card:#070d22;--mute:#aebbe0;--line:#17244a}
 html{font-size:clamp(15px,.9vw,19px);background:var(--bg)}
-body{background:radial-gradient(ellipse 80% 60% at 50% 0,#0c1f52 0,var(--bg) 75%) fixed,var(--bg);min-height:100vh}
+body{background:radial-gradient(1px 1px at 20px 30px,#ffffffb0 50%,#0000) 0 0/233px 197px,radial-gradient(1px 1px at 130px 90px,#ffffff70 50%,#0000) 0 0/311px 271px,radial-gradient(ellipse 80% 60% at 50% 0,#081541 0,var(--bg) 75%) fixed,var(--bg);min-height:100vh}
 main{max-width:68rem;padding:1.25rem}
 .sign{max-width:min(46rem,100%,70vh)}
 h1{font-size:clamp(1.6rem,2.8vw,2.6rem)}
@@ -56,8 +57,16 @@ header p{font-size:1rem}
 .sections a{min-height:8rem;padding:1.25rem;font-size:1.25rem}
 .sections .mute{font-size:.95rem}
 article{max-width:46rem}.pics img{max-height:26rem}
-.pics img{background:#020714}
+.pics img{background:#01030a}
+/* светлая тема */
+:root.light{color-scheme:light;--bg:#eef2fb;--card:#fff;--ink:#101a36;--mute:#515d80;--line:#c6d0ea;--fire:#d96a00}
+:root.light body{background:radial-gradient(ellipse 80% 60% at 50% 0,#cfdcff 0,var(--bg) 75%) fixed,var(--bg)}
+:root.light h1 span{background:#ff9000}
+:root.light header a{background:#01030e;border-radius:12px;color:#fff;padding:.5rem 1rem 1rem;margin-top:3.5rem}
+:root.light .pics img{background:#e3e9f7}
+#theme{position:absolute;top:calc(env(safe-area-inset-top,0px) + .75rem);right:.75rem;width:auto;z-index:2}
 </style></head><body><main>
+<button id="theme" type="button"></button>
 <header><a href="#home"><img class="sign" src="sign.jpg" alt="Неоновая вывеска urtoN с обезьянкой"><h1>urtoN <span>threads</span></h1></a>
 <p class="mute">Чатеры urtoN в образах персонажей фильмов, мультфильмов и сериалов.</p></header>
 <p><button id="auth" hidden>Войти</button></p>
@@ -249,4 +258,10 @@ else{
   load().then(()=>{if($('msg').textContent==='Загружаю тредсы…')$('msg').textContent=''});
 }
 </script>
-<script src="polls.js"></script></body></html>
+<script src="polls.js"></script>
+<script>
+(()=>{const b=document.getElementById('theme'),r=document.documentElement;
+const label=()=>b.textContent=r.classList.contains('light')?'🌙':'☀️';
+b.onclick=()=>{const light=r.classList.toggle('light');try{localStorage.setItem('theme',light?'light':'dark')}catch(e){}label()};
+label()})();
+</script></body></html>
