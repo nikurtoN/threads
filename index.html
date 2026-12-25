@@ -66,16 +66,28 @@ article{max-width:46rem}.pics img{max-height:26rem}
 :root.light .pics img{background:#d5ddef}
 #theme{position:fixed;right:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);width:auto;z-index:5;border-radius:50%;width:3.2rem;height:3.2rem;padding:0;font-size:1.3rem;box-shadow:0 4px 14px #0005}
 main{padding-bottom:5rem}
+/* ссылки, подпись раздела, иконки темы */
+.social{display:flex;justify-content:center;flex-wrap:wrap;gap:.75rem}
+header .social a{display:flex;align-items:center;gap:.6rem;padding:.45rem 1.2rem;border-radius:999px;background:#bba6d9;border:1px solid #9478bd;color:#35204f;font-weight:600}
+header .social a:hover{filter:brightness(1.1)}
+.social i{width:1.15rem;height:1.15rem;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.made{color:var(--mute);font:400 .85rem Onest,system-ui,sans-serif}
+.sections a{gap:.75rem}
+#theme img{width:1.7rem;height:1.7rem;display:block;margin:auto}
+:root:not(.light) #theme img{filter:invert(1)}
+footer{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2rem}
 </style></head><body><main>
 <button id="theme" type="button"></button>
 <header><a href="#home"><img class="sign" src="sign.png" alt="Неоновая вывеска urtoN с обезьянкой"><h1>urtoN <span>threads</span></h1></a>
-<p class="mute">Чатеры urtoN в образах персонажей фильмов, мультфильмов и сериалов.</p></header>
+<p class="mute">Чатеры urtoN в образах персонажей фильмов, мультфильмов и сериалов.</p>
+<nav class="social"><a href="https://www.twitch.tv/urton" target="_blank" rel="noopener"><i style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/twitch.svg)"></i>twitch</a><a href="https://t.me/romixvl" target="_blank" rel="noopener"><i style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/telegram.svg)"></i>telegram</a></nav></header>
 <p><button id="auth" hidden>Войти</button></p>
 <form id="login" hidden><input id="email" type="email" required placeholder="Почта" aria-label="Почта"><input id="pass" type="password" required placeholder="Пароль" aria-label="Пароль"><button class="main">Войти</button></form>
 <div class="bar"><input id="q" type="search" placeholder="Поиск по сериалу, чатеру, персонажу" aria-label="Поиск"><button id="add" class="main" hidden>Добавить тредс</button></div>
 <form id="form" hidden>
 <select id="pick" aria-label="Сериал" style="font:inherit;padding:.6rem;border-radius:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);width:100%"></select>
 <input id="series" required maxlength="100" placeholder="Название нового сериала" aria-label="Название нового сериала">
+<input id="creator" maxlength="80" placeholder="Создано (кем), например urtoN" aria-label="Кем создано">
 <div id="people" style="display:grid;gap:.6rem"></div>
 <button type="button" id="more">Добавить ещё персонажа</button>
 <button class="main" id="save">Сохранить всё</button>
@@ -91,8 +103,9 @@ main{padding-bottom:5rem}
 </fieldset></template>
 </form>
 <p id="msg" role="status">Загружаю тредсы…</p>
-<div id="view"></div>
 <section id="polls"></section>
+<div id="view"></div>
+<footer>Иконки луны: <a href="https://icons8.com" target="_blank" rel="noopener">Icons8</a></footer>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -116,7 +129,7 @@ function edit(a,t){
   const f=el('form');f.style.cssText='border:0;padding:0';
   const field=(label,value,tag,required)=>{const l=el('label',label),i=el(tag||'input');i.value=value;i.required=!!required;if(tag)i.rows=4;l.append(i);f.append(l);return i};
   const series=field('Сериал',t.series,'',true),who=field('Чатер',t.who,'',true),nick=field('Никнейм',t.nick||''),
-    role=field('Персонаж',t.role,'',true),text=field('Почему именно он',t.text||'','textarea');
+    creator=field('Создано (кем)',t.creator||''),role=field('Персонаж',t.role,'',true),text=field('Почему именно он',t.text||'','textarea');
   const drop=(t.images||[]).map((name,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';l.append(c,' Убрать картинку '+(i+1));f.append(l);return [name,c]});
   const files=el('input');files.type='file';files.accept='image/*';files.multiple=true;
   const more=el('label','Добавить картинки');more.append(files);
@@ -135,7 +148,7 @@ function edit(a,t){
       let title=series.value.trim();
       const same=items.find(x=>key(x.series)===key(title));if(same&&key(title)!==key(t.series))title=same.series;
       const removed=drop.filter(d=>d[1].checked).map(d=>d[0]);
-      const values={series:title,who:who.value.trim(),nick:nick.value.trim(),role:role.value.trim(),text:text.value.trim(),
+      const values={series:title,creator:creator.value.trim(),who:who.value.trim(),nick:nick.value.trim(),role:role.value.trim(),text:text.value.trim(),
         images:[...(t.images||[]).filter(x=>!removed.includes(x)),...added]};
       if(key(title)!==key(t.series))values.pos=Math.max(0,...items.filter(x=>key(x.series)===key(title)).map(x=>x.pos||0))+1;
       const {data,error}=await db.from('threads').update(values).eq('id',t.id).select();
@@ -154,10 +167,10 @@ function edit(a,t){
 function card(t,list){
   const a=el('article');
   a.append(el('h3',t.who+' — '+t.role),el('div',[t.nick,$('q').value.trim()?t.series:''].filter(Boolean).join(', '),'mute'));
-  if(t.text)a.append(el('p',t.text));
   const pics=el('div','','pics');
   (t.images||[]).forEach(id=>{const i=el('img');i.src=db.storage.from('pics').getPublicUrl(id).data.publicUrl;i.alt=t.role;i.loading='lazy';pics.append(i)});
   a.append(pics);
+  if(t.text)a.append(el('p',t.text));
   if(canWrite){const b=el('button','Удалить');let sure=false;
     b.onclick=async()=>{if(!sure){sure=true;b.textContent='Точно удалить?';return}
       const {error}=await db.from('threads').delete().eq('id',t.id);
@@ -186,7 +199,10 @@ function render(){
   else if(g){const back=el('a','Все разделы');back.href='#home';v.append(back,el('h2',g.name),...g.list.map(t=>card(t,g.list)))}
   else{const ul=el('ul','','sections');
     [...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru')).forEach(([k,s])=>{
-      const li=el('li'),a=el('a');a.href='#'+k;a.append(el('span',s.name),el('span',String(s.list.length),'mute'));li.append(a);ul.append(li)});
+      const li=el('li'),a=el('a');a.href='#'+k;a.append(el('span',s.name),el('span',String(s.list.length),'mute'));const by=[...new Set(s.list.map(t=>t.creator).filter(Boolean))].join(', ');
+      const first=Math.min(...s.list.map(t=>Date.parse(t.created_at)||Date.now()));
+      a.append(el('small','Создано: '+[by,new Date(first).toLocaleDateString('ru-RU')].filter(Boolean).join(', '),'made'));
+      li.append(a);ul.append(li)});
     v.append(items.length?ul:el('p','Тредсов пока нет. Первый добавленный тредс создаст раздел своего сериала.'))}
 }
 function syncPick(){const v=$('pick').value,i=$('series');i.hidden=i.required=!v;i.hidden=!!v;i.required=!v}
@@ -218,7 +234,7 @@ $('form').onsubmit=async e=>{
         if(error)throw error;
         images.push(name);mine.push(name);
       }
-      rows.push({series,who:val('who'),nick:val('nick'),role:val('role'),text:val('text'),images:mine});
+      rows.push({series,creator:$('creator').value.trim(),who:val('who'),nick:val('nick'),role:val('role'),text:val('text'),images:mine});
     }
     const last=Math.max(0,...items.filter(t=>key(t.series)===key(series)).map(t=>t.pos||0));
     rows.forEach((r,i)=>r.pos=last+i+1);
@@ -262,7 +278,7 @@ else{
 <script src="polls.js"></script>
 <script>
 (()=>{const b=document.getElementById('theme'),r=document.documentElement;
-const label=()=>{const l=r.classList.contains('light');b.textContent=l?'🌙':'☀️';b.title=l?'Тёмная тема':'Светлая тема';b.setAttribute('aria-label',b.title)};
+const label=()=>{const l=r.classList.contains('light');const i=new Image();i.src=l?'moon-full.png':'moon-line.png';i.alt='';b.replaceChildren(i);b.title=l?'Тёмная тема':'Светлая тема';b.setAttribute('aria-label',b.title)};
 b.onclick=()=>{const light=r.classList.toggle('light');try{localStorage.setItem('theme',light?'light':'dark')}catch(e){}label()};
 label()})();
 </script><script src="pet.js"></script>
