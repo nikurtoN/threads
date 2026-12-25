@@ -2,8 +2,8 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>urtoN threads</title>
-<link rel="icon" type="image/png" href="monkey.png?v=2">
-<link rel="apple-touch-icon" href="monkey.png?v=2">
+<link rel="icon" type="image/png" href="monkey.png">
+<link rel="apple-touch-icon" href="monkey.png">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Onest:wght@400;600;700&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light')}catch(e){}</script>
 <style>
@@ -66,31 +66,111 @@ article{max-width:46rem}.pics img{max-height:26rem}
 :root.light .pics img{background:#d5ddef}
 #theme{position:fixed;right:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);width:auto;z-index:5;border-radius:50%;width:3.2rem;height:3.2rem;padding:0;font-size:1.3rem;box-shadow:0 4px 14px #0005}
 main{padding-bottom:5rem}
-/* ссылки, подпись раздела, иконки темы */
-.social{position:fixed;left:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;margin:0;z-index:5}
-header .social a{display:flex;align-items:center;gap:.6rem;padding:.45rem 1.2rem;border-radius:999px;background:var(--card);border:1px solid transparent;color:var(--ink);box-shadow:0 4px 14px #0005;font-weight:600}
-header .social a:hover,header .social a:focus-visible{border-color:var(--fire)}
-#theme{border-color:transparent}#theme:hover{border-color:var(--fire)}
-.social i{width:1.15rem;height:1.15rem;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
-.made{color:var(--mute);font:400 .85rem Onest,system-ui,sans-serif}
-.sections a{gap:.75rem}
-#theme img{width:1.7rem;height:1.7rem;display:block;margin:auto}
-:root:not(.light) #theme img{filter:invert(1)}
-footer{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2rem}
-.cover{width:100%;aspect-ratio:16/9;max-height:16rem;object-fit:cover;border-radius:6px}
+
+/* ───────── urtoN threads: visual refresh ───────── */
+:root{
+  --bg:#050817;--card:#0b1228;--card2:#101a35;--ink:#f4f6ff;
+  --mute:#9aa8ca;--fire:#ff9b24;--line:#253253;
+  --glow:rgba(255,155,36,.16);--blueglow:rgba(79,116,255,.13);
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse 75% 38% at 50% -8%,rgba(54,91,190,.25),transparent 72%),
+    radial-gradient(ellipse 50% 30% at 100% 35%,rgba(255,145,35,.055),transparent 70%),
+    radial-gradient(1px 1px at 12% 18%,#ffffffa8 50%,transparent 100%) 0 0/190px 160px,
+    radial-gradient(1px 1px at 70% 65%,#ffffff70 50%,transparent 100%) 0 0/260px 220px,
+    var(--bg);
+  color:var(--ink);min-height:100vh;
+}
+main{max-width:76rem;padding:clamp(1rem,3vw,2.4rem);padding-bottom:7rem}
+header{position:relative;padding:1.2rem 0 1.8rem}
+header>a{display:inline-block!important}
+.sign{max-width:min(42rem,88vw);filter:drop-shadow(0 0 14px rgba(255,180,65,.16))}
+h1{font-size:clamp(2rem,4vw,3.3rem);letter-spacing:-.045em;margin-top:.3rem}
+h1 span{display:inline-block;box-shadow:0 0 26px #ff9b2440}
+header p{max-width:38rem;margin:.75rem auto;color:var(--mute);font-size:1.02rem}
+h2{font-size:clamp(1.15rem,2.2vw,1.65rem);letter-spacing:-.025em;border:0;padding:0;margin:2.2rem 0 1rem}
+h2:before{content:"";display:inline-block;width:.35rem;height:1.15em;background:var(--fire);border-radius:1rem;margin-right:.65rem;vertical-align:-.15em;box-shadow:0 0 14px var(--fire)}
+a{color:var(--fire)}
+input,textarea,button,select{
+  border:1px solid var(--line);border-radius:12px;background:rgba(11,18,40,.88);
+  color:var(--ink);padding:.8rem 1rem;transition:border-color .18s,box-shadow .18s,transform .18s,background .18s;
+}
+input:hover,textarea:hover,select:hover{border-color:#52638b}
+input:focus,textarea:focus,select:focus{border-color:var(--fire);box-shadow:0 0 0 3px var(--glow);outline:0}
+button{font-weight:700}
+button:hover:not(:disabled){border-color:var(--fire);color:var(--fire);transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(0)}
+.main,.main:hover:not(:disabled){background:linear-gradient(135deg,#ffb347,#ff8a00);border-color:#ff9b24;color:#17101a;box-shadow:0 6px 22px #ff900025}
+.bar{display:flex;gap:.75rem;margin:1.5rem auto 2rem;max-width:56rem}
+.bar input{flex:1;min-width:0;padding:1rem 1.15rem;background:rgba(10,17,38,.9)}
+.bar button{white-space:nowrap}
+form{background:linear-gradient(145deg,rgba(16,26,53,.94),rgba(8,14,31,.96));border:1px solid var(--line);border-radius:18px;padding:clamp(1rem,2.5vw,1.6rem);box-shadow:0 18px 50px #0003}
+.sections{grid-template-columns:repeat(auto-fit,minmax(min(100%,16.5rem),1fr));gap:1rem;margin:1.2rem 0}
+.sections li{min-width:0}
+.sections a{
+  position:relative;min-height:12rem;padding:1.25rem;border-radius:18px;
+  background:linear-gradient(145deg,rgba(17,27,56,.97),rgba(7,13,30,.97));
+  border:1px solid #26365a;box-shadow:0 12px 30px #0002;overflow:hidden;
+  font:700 1.12rem/1.35 Onest,system-ui,sans-serif;gap:.85rem;
+}
+.sections a:after{content:"";position:absolute;inset:auto -25% -65% 35%;height:100%;background:radial-gradient(ellipse,var(--blueglow),transparent 65%);pointer-events:none}
+.sections a:hover{transform:translateY(-4px);border-color:#ffad4c;box-shadow:0 16px 38px #0005,0 0 24px #ff9b2415}
+.sections a .cover{order:-1;aspect-ratio:16/9;max-height:12rem;border-radius:12px;border:1px solid #ffffff0d}
+.sections a span,.sections a small{position:relative;z-index:1}
+.sections .mute{background:#ff9b24;color:#17101a;border-radius:999px;padding:.18rem .65rem;font-size:.82rem}
+.made{font-size:.78rem;color:#8291b5}
+article{max-width:56rem;background:linear-gradient(145deg,rgba(15,24,49,.97),rgba(7,13,29,.97));border:1px solid #253253;border-radius:18px;padding:clamp(1rem,2.5vw,1.5rem);margin:1rem auto;box-shadow:0 12px 35px #0002}
+article h3{font-size:1.15rem;letter-spacing:-.02em}
+article .mute{color:#a6b3d2}
+article p{color:#d5dcf1;line-height:1.7}
+.pics{gap:.7rem;margin-top:1rem}
+.pics img{border-radius:12px;background:#070c1b;border:1px solid #ffffff0b;transition:transform .2s}
+.pics img:hover{transform:scale(1.015)}
+#polls{max-width:56rem;margin:2.2rem auto 0}
+#polls article,#polls form{max-width:100%}
+#theme{background:rgba(11,18,40,.92);border:1px solid #2b3a5d;backdrop-filter:blur(12px);box-shadow:0 8px 26px #0005}
+.social{gap:.55rem}
+header .social a{background:rgba(11,18,40,.9);border:1px solid #263253;backdrop-filter:blur(12px);box-shadow:0 8px 25px #0004}
+header .social a:hover{background:var(--card2);border-color:var(--fire)}
+footer{color:#7f8eaf;margin:3rem 0 1rem}
+:root.light{
+  --bg:#e9eefb;--card:#f5f7ff;--card2:#e7edfc;--ink:#17213e;--mute:#596887;--line:#c5d0e8;
+  --glow:rgba(184,90,0,.13);--blueglow:rgba(70,100,200,.1);
+}
+:root.light body{background:radial-gradient(ellipse 75% 38% at 50% -8%,#c9d7f6,transparent 72%),var(--bg)}
+:root.light input,:root.light textarea,:root.light button,:root.light select{background:#f5f7ff;color:var(--ink)}
+:root.light .main,:root.light .main:hover:not(:disabled){background:linear-gradient(135deg,#ffb347,#ff8a00);color:#17101a}
+:root.light form,:root.light article,:root.light .sections a{background:linear-gradient(145deg,#f8faff,#e5ebf9);border-color:#c5d0e8}
+:root.light article p{color:#354363}
+:root.light header .social a,:root.light #theme{background:#f5f7ff;border-color:#c5d0e8}
+@media(max-width:600px){
+  main{padding:1rem;padding-bottom:6rem}
+  header{padding:.7rem 0 1rem}
+  .bar{margin:1rem 0 1.5rem;gap:.5rem}
+  .bar input{padding:.8rem .85rem}
+  .bar button{padding:.7rem .75rem;font-size:.85rem}
+  .sections{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+  .sections a{min-height:9rem;padding:.9rem;font-size:1rem;border-radius:14px}
+  .sections a .cover{max-height:8rem}
+  article{border-radius:15px}
+  .social{left:.65rem;bottom:calc(env(safe-area-inset-bottom,0px) + .65rem)}
+  header .social a{padding:.4rem .8rem;font-size:.82rem}
+  #theme{right:.65rem;bottom:calc(env(safe-area-inset-bottom,0px) + .65rem)}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
 </style></head><body><main>
 <button id="theme" type="button"></button>
 <header><a href="#home"><img class="sign" src="sign.png" alt="Неоновая вывеска urtoN с обезьянкой"><h1>urtoN <span>threads</span></h1></a>
-<p class="mute">Чатеры urtoN в образах персонажей фильмов, мультфильмов и сериалов.</p>
-<nav class="social"><a href="https://www.twitch.tv/urton" target="_blank" rel="noopener"><i style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/twitch.svg)"></i>urtoN</a><a href="https://t.me/romixvl" target="_blank" rel="noopener"><i style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/telegram.svg)"></i>автор</a></nav></header>
+<p class="mute">Чатеры urtoN в образах персонажей фильмов, мультфильмов и сериалов.</p></header>
 <p><button id="auth" hidden>Войти</button></p>
 <form id="login" hidden><input id="email" type="email" required placeholder="Почта" aria-label="Почта"><input id="pass" type="password" required placeholder="Пароль" aria-label="Пароль"><button class="main">Войти</button></form>
 <div class="bar"><input id="q" type="search" placeholder="Поиск по сериалу, чатеру, персонажу" aria-label="Поиск"><button id="add" class="main" hidden>Добавить тредс</button></div>
 <form id="form" hidden>
 <select id="pick" aria-label="Сериал" style="font:inherit;padding:.6rem;border-radius:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);width:100%"></select>
 <input id="series" required maxlength="100" placeholder="Название нового сериала" aria-label="Название нового сериала">
-<input id="creator" maxlength="80" placeholder="Создано (кем), например urtoN" aria-label="Кем создано">
-<label>Обложка сериала<input id="cover" type="file" accept="image/*"></label>
 <div id="people" style="display:grid;gap:.6rem"></div>
 <button type="button" id="more">Добавить ещё персонажа</button>
 <button class="main" id="save">Сохранить всё</button>
@@ -106,7 +186,9 @@ footer{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2rem}
 </fieldset></template>
 </form>
 <p id="msg" role="status">Загружаю тредсы…</p>
+
 <div id="view"></div>
+
 <section id="polls"></section>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -117,29 +199,6 @@ let admin=false;try{admin=sessionStorage.getItem('admin')==='1'}catch(e){}
 const key=s=>s.trim().toLowerCase();
 const slug=s=>'s-'+[...key(s)].map(c=>c.codePointAt(0).toString(36)).join('-');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
-let covers={};
-function fileName(f){
-  const dot=f.name.lastIndexOf('.'),base=[...(dot>0?f.name.slice(0,dot):f.name)].slice(0,50).join('');
-  const code=btoa(String.fromCharCode(...new TextEncoder().encode(base))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
-  return crypto.randomUUID()+'~'+code+'.'+(dot>0?f.name.slice(dot+1).toLowerCase():'jpg');
-}
-function originalName(path){
-  const m=path.match(/~([\w-]*)\.(\w+)$/);if(!m)return '';
-  try{return new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))+'.'+m[2]}catch(e){return ''}
-}
-const pictureUrl=id=>db.storage.from('pics').getPublicUrl(id).data.publicUrl;
-async function setCover(series,file){
-  const k=key(series),old=covers[k];
-  if(file){
-    const name=fileName(file);
-    let r=await db.storage.from('pics').upload(name,file);if(r.error)throw r.error;
-    r=await db.from('covers').upsert({series_key:k,image:name});
-    if(r.error){await db.storage.from('pics').remove([name]);throw r.error}
-  }else{
-    const r=await db.from('covers').delete().eq('series_key',k);if(r.error)throw r.error;
-  }
-  if(old)await db.storage.from('pics').remove([old]);
-}
 async function save(id,values){
   const {error}=await db.from('threads').update(values).eq('id',id);
   if(error)$('msg').textContent='Не получилось сохранить: '+error.message;
@@ -154,23 +213,18 @@ function edit(a,t){
   const f=el('form');f.style.cssText='border:0;padding:0';
   const field=(label,value,tag,required)=>{const l=el('label',label),i=el(tag||'input');i.value=value;i.required=!!required;if(tag)i.rows=4;l.append(i);f.append(l);return i};
   const series=field('Сериал',t.series,'',true),who=field('Чатер',t.who,'',true),nick=field('Никнейм',t.nick||''),
-    creator=field('Создано (кем)',t.creator||''),role=field('Персонаж',t.role,'',true),text=field('Почему именно он',t.text||'','textarea');
-  const drop=(t.images||[]).map((name,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';const thumb=el('img');thumb.src=pictureUrl(name);thumb.alt='';thumb.style.cssText='height:3rem;vertical-align:middle;margin:0 .5rem;border-radius:4px';
-    l.append(c,thumb,' Убрать картинку '+(i+1)+(originalName(name)?': '+originalName(name):''));f.append(l);return [name,c]});
+    role=field('Персонаж',t.role,'',true),text=field('Почему именно он',t.text||'','textarea');
+  const drop=(t.images||[]).map((name,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';l.append(c,' Убрать картинку '+(i+1));f.append(l);return [name,c]});
   const files=el('input');files.type='file';files.accept='image/*';files.multiple=true;
   const more=el('label','Добавить картинки');more.append(files);
   const ok=el('button','Сохранить изменения','main'),no=el('button','Отмена'),note=el('output');no.type='button';no.onclick=render;
-  const cover=el('input');cover.type='file';cover.accept='image/*';
-  const coverBox=el('label','Обложка сериала (для всего раздела)');coverBox.append(cover);
-  const noCover=el('input');noCover.type='checkbox';noCover.style.width='auto';
-  const noBox=el('label');noBox.append(noCover,' Убрать обложку'+(originalName(covers[key(t.series)]||'')?': '+originalName(covers[key(t.series)]):''));
-  f.append(more,coverBox);if(covers[key(t.series)])f.append(noBox);f.append(ok,no,note);
+  f.append(more,ok,no,note);
   f.onsubmit=async e=>{
     e.preventDefault();ok.disabled=no.disabled=true;note.textContent='Сохраняю…';
     const added=[];
     try{
       for(const file of files.files){
-        const name=fileName(file);
+        const name=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'jpg').toLowerCase();
         const {error}=await db.storage.from('pics').upload(name,file);
         if(error)throw error;
         added.push(name);
@@ -178,22 +232,13 @@ function edit(a,t){
       let title=series.value.trim();
       const same=items.find(x=>key(x.series)===key(title));if(same&&key(title)!==key(t.series))title=same.series;
       const removed=drop.filter(d=>d[1].checked).map(d=>d[0]);
-      const values={series:title,creator:creator.value.trim(),who:who.value.trim(),nick:nick.value.trim(),role:role.value.trim(),text:text.value.trim(),
+      const values={series:title,who:who.value.trim(),nick:nick.value.trim(),role:role.value.trim(),text:text.value.trim(),
         images:[...(t.images||[]).filter(x=>!removed.includes(x)),...added]};
       if(key(title)!==key(t.series))values.pos=Math.max(0,...items.filter(x=>key(x.series)===key(title)).map(x=>x.pos||0))+1;
       const {data,error}=await db.from('threads').update(values).eq('id',t.id).select();
       if(error)throw error;
       if(!data.length)throw new Error('нет прав на изменение, выполните update.sql');
       if(removed.length)await db.storage.from('pics').remove(removed);
-      // переименовали раздел целиком: обложка переезжает вместе с ним
-      const from=key(t.series),to=key(title);
-      if(from!==to&&covers[from]&&!covers[to]&&!items.some(x=>x.id!==t.id&&key(x.series)===from)){
-        const r=await db.from('covers').update({series_key:to}).eq('series_key',from);if(r.error)throw r.error;
-        covers[to]=covers[from];delete covers[from];
-      }
-      added.length=0;
-      if(cover.files[0])await setCover(title,cover.files[0]);
-      else if(noCover.checked)await setCover(title,null);
       $('msg').textContent='Изменения сохранены.';
       await load();
     }catch(err){
@@ -206,10 +251,10 @@ function edit(a,t){
 function card(t,list){
   const a=el('article');
   a.append(el('h3',t.who+' — '+t.role),el('div',[t.nick,$('q').value.trim()?t.series:''].filter(Boolean).join(', '),'mute'));
+  if(t.text)a.append(el('p',t.text));
   const pics=el('div','','pics');
   (t.images||[]).forEach(id=>{const i=el('img');i.src=db.storage.from('pics').getPublicUrl(id).data.publicUrl;i.alt=t.role;i.loading='lazy';pics.append(i)});
   a.append(pics);
-  if(t.text)a.append(el('p',t.text));
   if(canWrite){const b=el('button','Удалить');let sure=false;
     b.onclick=async()=>{if(!sure){sure=true;b.textContent='Точно удалить?';return}
       const {error}=await db.from('threads').delete().eq('id',t.id);
@@ -238,12 +283,7 @@ function render(){
   else if(g){const back=el('a','Все разделы');back.href='#home';v.append(back,el('h2',g.name),...g.list.map(t=>card(t,g.list)))}
   else{const ul=el('ul','','sections');
     [...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru')).forEach(([k,s])=>{
-      const li=el('li'),a=el('a');a.href='#'+k;const pic=covers[key(s.name)];
-      if(pic){const im=el('img','','cover');im.src=pictureUrl(pic);im.alt='';im.loading='lazy';a.append(im)}
-      a.append(el('span',s.name),el('span',String(s.list.length),'mute'));const by=[...new Set(s.list.map(t=>t.creator).filter(Boolean))].join(', ');
-      const first=Math.min(...s.list.map(t=>Date.parse(t.created_at)||Date.now()));
-      a.append(el('small','Создано: '+[by,new Date(first).toLocaleDateString('ru-RU')].filter(Boolean).join(', '),'made'));
-      li.append(a);ul.append(li)});
+      const li=el('li'),a=el('a');a.href='#'+k;a.append(el('span',s.name),el('span',String(s.list.length),'mute'));li.append(a);ul.append(li)});
     v.append(items.length?ul:el('p','Тредсов пока нет. Первый добавленный тредс создаст раздел своего сериала.'))}
 }
 function syncPick(){const v=$('pick').value,i=$('series');i.hidden=i.required=!v;i.hidden=!!v;i.required=!v}
@@ -270,22 +310,19 @@ $('form').onsubmit=async e=>{
       $('note').textContent=$('msg').textContent='Сохраняю: '+(i+1)+' из '+all.length+'…';
       const val=n=>b.querySelector('[name='+n+']').value.trim(),mine=[];
       for(const f of b.querySelector('[name=files]').files){
-        const name=fileName(f);
+        const name=crypto.randomUUID()+'.'+(f.name.split('.').pop()||'jpg').toLowerCase();
         const {error}=await db.storage.from('pics').upload(name,f);
         if(error)throw error;
         images.push(name);mine.push(name);
       }
-      rows.push({series,creator:$('creator').value.trim(),who:val('who'),nick:val('nick'),role:val('role'),text:val('text'),images:mine});
+      rows.push({series,who:val('who'),nick:val('nick'),role:val('role'),text:val('text'),images:mine});
     }
     const last=Math.max(0,...items.filter(t=>key(t.series)===key(series)).map(t=>t.pos||0));
     rows.forEach((r,i)=>r.pos=last+i+1);
     const {error}=await db.from('threads').insert(rows);
     if(error)throw error;
-    images.length=0;
-    let coverError='';
-    if($('cover').files[0])try{await setCover(series,$('cover').files[0])}catch(err){coverError=' Обложка не сохранилась: '+err.message}
     $('note').textContent='';$('form').reset();syncPick();$('people').replaceChildren();addPerson();$('form').hidden=true;
-    $('msg').textContent='Сохранено персонажей: '+rows.length+'.'+coverError;
+    $('msg').textContent='Сохранено персонажей: '+rows.length;
     await load();
   }catch(err){
     if(images.length)await db.storage.from('pics').remove(images);
@@ -300,8 +337,6 @@ async function load(){
     if(error){$('msg').textContent='Не получилось загрузить тредсы: '+error.message;return}
     all.push(...data);if(data.length<1000)break;
   }
-  const c=await db.from('covers').select('*');
-  if(!c.error)covers=Object.fromEntries(c.data.map(x=>[x.series_key,x.image]));
   items=all;render();
 }
 if(!window.supabase||typeof SUPABASE_URL==='undefined'||SUPABASE_URL.includes('ВСТАВЬТЕ')){$('msg').textContent='Сайт ещё не подключён к Supabase. Впишите адрес и ключ в config.js.'}
@@ -324,8 +359,8 @@ else{
 <script src="polls.js"></script>
 <script>
 (()=>{const b=document.getElementById('theme'),r=document.documentElement;
-const label=()=>{const l=r.classList.contains('light');const i=new Image();i.src=l?'moon-full.png':'moon-line.png';i.alt='';b.replaceChildren(i);b.title=l?'Тёмная тема':'Светлая тема';b.setAttribute('aria-label',b.title)};
+const label=()=>{const l=r.classList.contains('light');b.textContent=l?'🌙':'☀️';b.title=l?'Тёмная тема':'Светлая тема';b.setAttribute('aria-label',b.title)};
 b.onclick=()=>{const light=r.classList.toggle('light');try{localStorage.setItem('theme',light?'light':'dark')}catch(e){}label()};
 label()})();
-</script><script src="pet.js?v=5"></script>
+</script><script src="pet.js"></script>
 </body></html>
