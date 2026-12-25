@@ -9,7 +9,9 @@ document.body.append(up);
 
 // обезьянка
 const pet=document.createElement('img');
-pet.src='monkey.png';pet.alt='';pet.draggable=false;
+const pets={'Valera':'valera.png','Monkey':'monkey.png','Payk':'payk.png'};
+let choice='Valera';try{const s=localStorage.getItem('pet');if(pets[s])choice=s}catch(e){}
+pet.src=pets[choice];pet.alt='';pet.draggable=false;
 pet.style.cssText='position:fixed;left:0;top:0;width:72px;height:72px;z-index:20;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 8px #ff9000)';
 document.body.append(pet);
 const S=72,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,17 +23,43 @@ let x=side===0?Math.random()*W():side===1?0:W(),
     vx=calm?0:side===0?(Math.random()-.5)*600:(side===1?1:-1)*(200+Math.random()*400),
     vy=calm?0:side===0?0:-Math.random()*400,angle=0,held=false,gx=0,gy=0,trail=[],last=performance.now(),think=2;
 
+// меню выбора обезьяны: правая кнопка мыши или долгое нажатие на телефоне
+const menu=document.createElement('div');
+menu.hidden=true;
+menu.style.cssText='position:fixed;z-index:30;display:grid;gap:.3rem;padding:.4rem;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px #0008';
+const items=Object.keys(pets).map(name=>{
+  const b=document.createElement('button');b.type='button';
+  b.onclick=()=>{choice=name;pet.src=pets[name];menu.hidden=true;try{localStorage.setItem('pet',name)}catch(e){}};
+  menu.append(b);return [name,b];
+});
+document.body.append(menu);
+let press;
+function openMenu(cx,cy){
+  held=false;vx=vy=0;pet.style.cursor='grab';
+  items.forEach(([name,b])=>b.textContent=(name===choice?'✓ ':'')+name);
+  menu.hidden=false;
+  menu.style.left=Math.max(0,Math.min(cx,document.documentElement.clientWidth-menu.offsetWidth))+'px';
+  menu.style.top=Math.max(0,Math.min(cy,innerHeight-menu.offsetHeight))+'px';
+}
+pet.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(press);openMenu(e.clientX,e.clientY)});
+addEventListener('pointerdown',e=>{if(!menu.contains(e.target))menu.hidden=true},true);
+addEventListener('keydown',e=>{if(e.key==='Escape')menu.hidden=true});
+
 pet.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  if(e.pointerType==='touch'){const cx=e.clientX,cy=e.clientY;press=setTimeout(()=>openMenu(cx,cy),600)}
   e.preventDefault();held=true;pet.setPointerCapture(e.pointerId);pet.style.cursor='grabbing';
   gx=e.clientX-x;gy=e.clientY-y;vx=vy=0;trail=[[e.clientX,e.clientY,e.timeStamp]];
 });
 pet.addEventListener('pointermove',e=>{
   if(!held)return;
+  if(Math.hypot(e.clientX-gx-x,e.clientY-gy-y)>8)clearTimeout(press);
   x=Math.min(W(),Math.max(0,e.clientX-gx));y=Math.min(H(),Math.max(0,e.clientY-gy));
   trail.push([e.clientX,e.clientY,e.timeStamp]);
   while(trail.length>2&&e.timeStamp-trail[0][2]>100)trail.shift();
 });
 function drop(e){
+  clearTimeout(press);
   if(!held)return;held=false;pet.style.cursor='grab';
   const [px,py,t]=trail[0],dt=(e.timeStamp-t)/1000;
   if(dt>0){const clamp=v=>Math.max(-2500,Math.min(2500,v));vx=clamp((e.clientX-px)/dt);vy=clamp((e.clientY-py)/dt)}
@@ -40,7 +68,7 @@ pet.addEventListener('pointerup',drop);pet.addEventListener('pointercancel',drop
 
 function frame(now){
   const dt=Math.min(.03,(now-last)/1000);last=now;
-  if(!held){
+  if(!held&&menu.hidden){   // пока меню открыто, обезьянка ждёт
     const floor=y>=H()-1&&Math.abs(vy)<60;
     if(floor){
       y=H();vy=0;think-=dt;
@@ -57,7 +85,7 @@ function frame(now){
     if(y<0){y=0;vy=Math.abs(vy)*.6}
     if(y>H()){y=H();vy=vy>200?-vy*.6:0;vx*=.92}
     angle=floor?(Math.abs(vx)>20?Math.sin(now/80)*12:0):angle+vx*dt*.6;
-  }else angle=0;
+  }else if(held)angle=0;
   pet.style.transform='translate('+x+'px,'+y+'px) rotate('+angle+'deg)';
   requestAnimationFrame(frame);
 }
