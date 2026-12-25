@@ -68,8 +68,9 @@ article{max-width:46rem}.pics img{max-height:26rem}
 main{padding-bottom:5rem}
 /* ссылки, подпись раздела, иконки темы */
 .social{position:fixed;left:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;margin:0;z-index:5}
-header .social a{display:flex;align-items:center;gap:.6rem;padding:.45rem 1.2rem;border-radius:999px;background:var(--card);border:1px solid var(--fire);color:var(--fire);font-weight:600}
-header .social a:hover{background:#ff9000;color:#000}
+header .social a{display:flex;align-items:center;gap:.6rem;padding:.45rem 1.2rem;border-radius:999px;background:var(--card);border:1px solid transparent;color:var(--ink);box-shadow:0 4px 14px #0005;font-weight:600}
+header .social a:hover,header .social a:focus-visible{border-color:var(--fire)}
+#theme{border-color:transparent}#theme:hover{border-color:var(--fire)}
 .social i{width:1.15rem;height:1.15rem;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .made{color:var(--mute);font:400 .85rem Onest,system-ui,sans-serif}
 .sections a{gap:.75rem}
@@ -103,8 +104,8 @@ footer{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2rem}
 </fieldset></template>
 </form>
 <p id="msg" role="status">Загружаю тредсы…</p>
-<section id="polls"></section>
 <div id="view"></div>
+<section id="polls"></section>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
