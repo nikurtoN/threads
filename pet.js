@@ -14,7 +14,12 @@ pet.style.cssText='position:fixed;left:0;top:0;width:72px;height:72px;z-index:20
 document.body.append(pet);
 const S=72,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const W=()=>Math.max(0,document.documentElement.clientWidth-S),H=()=>Math.max(0,innerHeight-S);
-let x=20,y=0,vx=calm?0:160,vy=0,angle=0,held=false,gx=0,gy=0,trail=[],last=performance.now(),think=2;
+// Валера каждый раз появляется в новом месте: сверху, слева или справа
+const side=Math.floor(Math.random()*3);
+let x=side===0?Math.random()*W():side===1?0:W(),
+    y=side===0?0:Math.random()*H()*.6,
+    vx=calm?0:side===0?(Math.random()-.5)*600:(side===1?1:-1)*(200+Math.random()*400),
+    vy=calm?0:side===0?0:-Math.random()*400,angle=0,held=false,gx=0,gy=0,trail=[],last=performance.now(),think=2;
 
 pet.addEventListener('pointerdown',e=>{
   e.preventDefault();held=true;pet.setPointerCapture(e.pointerId);pet.style.cursor='grabbing';
