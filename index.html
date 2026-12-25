@@ -67,9 +67,9 @@ article{max-width:46rem}.pics img{max-height:26rem}
 #theme{position:fixed;right:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);width:auto;z-index:5;border-radius:50%;width:3.2rem;height:3.2rem;padding:0;font-size:1.3rem;box-shadow:0 4px 14px #0005}
 main{padding-bottom:5rem}
 /* ссылки, подпись раздела, иконки темы */
-.social{display:flex;justify-content:center;flex-wrap:wrap;gap:.75rem}
-header .social a{display:flex;align-items:center;gap:.6rem;padding:.45rem 1.2rem;border-radius:999px;background:#bba6d9;border:1px solid #9478bd;color:#35204f;font-weight:600}
-header .social a:hover{filter:brightness(1.1)}
+.social{position:fixed;left:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;margin:0;z-index:5}
+header .social a{display:flex;align-items:center;gap:.6rem;padding:.45rem 1.2rem;border-radius:999px;background:var(--card);border:1px solid var(--fire);color:var(--fire);font-weight:600}
+header .social a:hover{background:#ff9000;color:#000}
 .social i{width:1.15rem;height:1.15rem;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .made{color:var(--mute);font:400 .85rem Onest,system-ui,sans-serif}
 .sections a{gap:.75rem}
@@ -80,7 +80,7 @@ footer{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2rem}
 <button id="theme" type="button"></button>
 <header><a href="#home"><img class="sign" src="sign.png" alt="Неоновая вывеска urtoN с обезьянкой"><h1>urtoN <span>threads</span></h1></a>
 <p class="mute">Чатеры urtoN в образах персонажей фильмов, мультфильмов и сериалов.</p>
-<nav class="social"><a href="https://www.twitch.tv/urton" target="_blank" rel="noopener"><i style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/twitch.svg)"></i>twitch</a><a href="https://t.me/romixvl" target="_blank" rel="noopener"><i style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/telegram.svg)"></i>ТГ автора сайта</a></nav></header>
+<nav class="social"><a href="https://www.twitch.tv/urton" target="_blank" rel="noopener"><i style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/twitch.svg)"></i>urtoN</a><a href="https://t.me/romixvl" target="_blank" rel="noopener"><i style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/telegram.svg)"></i>автор</a></nav></header>
 <p><button id="auth" hidden>Войти</button></p>
 <form id="login" hidden><input id="email" type="email" required placeholder="Почта" aria-label="Почта"><input id="pass" type="password" required placeholder="Пароль" aria-label="Пароль"><button class="main">Войти</button></form>
 <div class="bar"><input id="q" type="search" placeholder="Поиск по сериалу, чатеру, персонажу" aria-label="Поиск"><button id="add" class="main" hidden>Добавить тредс</button></div>
@@ -105,7 +105,6 @@ footer{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2rem}
 <p id="msg" role="status">Загружаю тредсы…</p>
 <section id="polls"></section>
 <div id="view"></div>
-<footer>Иконки луны: <a href="https://icons8.com" target="_blank" rel="noopener">Icons8</a></footer>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
