@@ -77,6 +77,7 @@ header .social a:hover,header .social a:focus-visible{border-color:var(--fire)}
 #theme img{width:1.7rem;height:1.7rem;display:block;margin:auto}
 :root:not(.light) #theme img{filter:invert(1)}
 footer{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2rem}
+.cover{width:100%;aspect-ratio:16/9;max-height:16rem;object-fit:cover;border-radius:6px}
 </style></head><body><main>
 <button id="theme" type="button"></button>
 <header><a href="#home"><img class="sign" src="sign.png" alt="Неоновая вывеска urtoN с обезьянкой"><h1>urtoN <span>threads</span></h1></a>
@@ -89,6 +90,7 @@ footer{text-align:center;font-size:.75rem;color:var(--mute);margin-top:2rem}
 <select id="pick" aria-label="Сериал" style="font:inherit;padding:.6rem;border-radius:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);width:100%"></select>
 <input id="series" required maxlength="100" placeholder="Название нового сериала" aria-label="Название нового сериала">
 <input id="creator" maxlength="80" placeholder="Создано (кем), например urtoN" aria-label="Кем создано">
+<label>Обложка сериала<input id="cover" type="file" accept="image/*"></label>
 <div id="people" style="display:grid;gap:.6rem"></div>
 <button type="button" id="more">Добавить ещё персонажа</button>
 <button class="main" id="save">Сохранить всё</button>
@@ -115,6 +117,29 @@ let admin=false;try{admin=sessionStorage.getItem('admin')==='1'}catch(e){}
 const key=s=>s.trim().toLowerCase();
 const slug=s=>'s-'+[...key(s)].map(c=>c.codePointAt(0).toString(36)).join('-');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+let covers={};
+function fileName(f){
+  const dot=f.name.lastIndexOf('.'),base=[...(dot>0?f.name.slice(0,dot):f.name)].slice(0,50).join('');
+  const code=btoa(String.fromCharCode(...new TextEncoder().encode(base))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+  return crypto.randomUUID()+'~'+code+'.'+(dot>0?f.name.slice(dot+1).toLowerCase():'jpg');
+}
+function originalName(path){
+  const m=path.match(/~([\w-]*)\.(\w+)$/);if(!m)return '';
+  try{return new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))+'.'+m[2]}catch(e){return ''}
+}
+const pictureUrl=id=>db.storage.from('pics').getPublicUrl(id).data.publicUrl;
+async function setCover(series,file){
+  const k=key(series),old=covers[k];
+  if(file){
+    const name=fileName(file);
+    let r=await db.storage.from('pics').upload(name,file);if(r.error)throw r.error;
+    r=await db.from('covers').upsert({series_key:k,image:name});
+    if(r.error){await db.storage.from('pics').remove([name]);throw r.error}
+  }else{
+    const r=await db.from('covers').delete().eq('series_key',k);if(r.error)throw r.error;
+  }
+  if(old)await db.storage.from('pics').remove([old]);
+}
 async function save(id,values){
   const {error}=await db.from('threads').update(values).eq('id',id);
   if(error)$('msg').textContent='Не получилось сохранить: '+error.message;
@@ -130,17 +155,22 @@ function edit(a,t){
   const field=(label,value,tag,required)=>{const l=el('label',label),i=el(tag||'input');i.value=value;i.required=!!required;if(tag)i.rows=4;l.append(i);f.append(l);return i};
   const series=field('Сериал',t.series,'',true),who=field('Чатер',t.who,'',true),nick=field('Никнейм',t.nick||''),
     creator=field('Создано (кем)',t.creator||''),role=field('Персонаж',t.role,'',true),text=field('Почему именно он',t.text||'','textarea');
-  const drop=(t.images||[]).map((name,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';l.append(c,' Убрать картинку '+(i+1));f.append(l);return [name,c]});
+  const drop=(t.images||[]).map((name,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';const thumb=el('img');thumb.src=pictureUrl(name);thumb.alt='';thumb.style.cssText='height:3rem;vertical-align:middle;margin:0 .5rem;border-radius:4px';
+    l.append(c,thumb,' Убрать картинку '+(i+1)+(originalName(name)?': '+originalName(name):''));f.append(l);return [name,c]});
   const files=el('input');files.type='file';files.accept='image/*';files.multiple=true;
   const more=el('label','Добавить картинки');more.append(files);
   const ok=el('button','Сохранить изменения','main'),no=el('button','Отмена'),note=el('output');no.type='button';no.onclick=render;
-  f.append(more,ok,no,note);
+  const cover=el('input');cover.type='file';cover.accept='image/*';
+  const coverBox=el('label','Обложка сериала (для всего раздела)');coverBox.append(cover);
+  const noCover=el('input');noCover.type='checkbox';noCover.style.width='auto';
+  const noBox=el('label');noBox.append(noCover,' Убрать обложку'+(originalName(covers[key(t.series)]||'')?': '+originalName(covers[key(t.series)]):''));
+  f.append(more,coverBox);if(covers[key(t.series)])f.append(noBox);f.append(ok,no,note);
   f.onsubmit=async e=>{
     e.preventDefault();ok.disabled=no.disabled=true;note.textContent='Сохраняю…';
     const added=[];
     try{
       for(const file of files.files){
-        const name=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'jpg').toLowerCase();
+        const name=fileName(file);
         const {error}=await db.storage.from('pics').upload(name,file);
         if(error)throw error;
         added.push(name);
@@ -155,6 +185,15 @@ function edit(a,t){
       if(error)throw error;
       if(!data.length)throw new Error('нет прав на изменение, выполните update.sql');
       if(removed.length)await db.storage.from('pics').remove(removed);
+      // переименовали раздел целиком: обложка переезжает вместе с ним
+      const from=key(t.series),to=key(title);
+      if(from!==to&&covers[from]&&!covers[to]&&!items.some(x=>x.id!==t.id&&key(x.series)===from)){
+        const r=await db.from('covers').update({series_key:to}).eq('series_key',from);if(r.error)throw r.error;
+        covers[to]=covers[from];delete covers[from];
+      }
+      added.length=0;
+      if(cover.files[0])await setCover(title,cover.files[0]);
+      else if(noCover.checked)await setCover(title,null);
       $('msg').textContent='Изменения сохранены.';
       await load();
     }catch(err){
@@ -199,7 +238,9 @@ function render(){
   else if(g){const back=el('a','Все разделы');back.href='#home';v.append(back,el('h2',g.name),...g.list.map(t=>card(t,g.list)))}
   else{const ul=el('ul','','sections');
     [...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru')).forEach(([k,s])=>{
-      const li=el('li'),a=el('a');a.href='#'+k;a.append(el('span',s.name),el('span',String(s.list.length),'mute'));const by=[...new Set(s.list.map(t=>t.creator).filter(Boolean))].join(', ');
+      const li=el('li'),a=el('a');a.href='#'+k;const pic=covers[key(s.name)];
+      if(pic){const im=el('img','','cover');im.src=pictureUrl(pic);im.alt='';im.loading='lazy';a.append(im)}
+      a.append(el('span',s.name),el('span',String(s.list.length),'mute'));const by=[...new Set(s.list.map(t=>t.creator).filter(Boolean))].join(', ');
       const first=Math.min(...s.list.map(t=>Date.parse(t.created_at)||Date.now()));
       a.append(el('small','Создано: '+[by,new Date(first).toLocaleDateString('ru-RU')].filter(Boolean).join(', '),'made'));
       li.append(a);ul.append(li)});
@@ -229,7 +270,7 @@ $('form').onsubmit=async e=>{
       $('note').textContent=$('msg').textContent='Сохраняю: '+(i+1)+' из '+all.length+'…';
       const val=n=>b.querySelector('[name='+n+']').value.trim(),mine=[];
       for(const f of b.querySelector('[name=files]').files){
-        const name=crypto.randomUUID()+'.'+(f.name.split('.').pop()||'jpg').toLowerCase();
+        const name=fileName(f);
         const {error}=await db.storage.from('pics').upload(name,f);
         if(error)throw error;
         images.push(name);mine.push(name);
@@ -240,8 +281,11 @@ $('form').onsubmit=async e=>{
     rows.forEach((r,i)=>r.pos=last+i+1);
     const {error}=await db.from('threads').insert(rows);
     if(error)throw error;
+    images.length=0;
+    let coverError='';
+    if($('cover').files[0])try{await setCover(series,$('cover').files[0])}catch(err){coverError=' Обложка не сохранилась: '+err.message}
     $('note').textContent='';$('form').reset();syncPick();$('people').replaceChildren();addPerson();$('form').hidden=true;
-    $('msg').textContent='Сохранено персонажей: '+rows.length;
+    $('msg').textContent='Сохранено персонажей: '+rows.length+'.'+coverError;
     await load();
   }catch(err){
     if(images.length)await db.storage.from('pics').remove(images);
@@ -256,6 +300,8 @@ async function load(){
     if(error){$('msg').textContent='Не получилось загрузить тредсы: '+error.message;return}
     all.push(...data);if(data.length<1000)break;
   }
+  const c=await db.from('covers').select('*');
+  if(!c.error)covers=Object.fromEntries(c.data.map(x=>[x.series_key,x.image]));
   items=all;render();
 }
 if(!window.supabase||typeof SUPABASE_URL==='undefined'||SUPABASE_URL.includes('ВСТАВЬТЕ')){$('msg').textContent='Сайт ещё не подключён к Supabase. Впишите адрес и ключ в config.js.'}
