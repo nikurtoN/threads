@@ -1,0 +1,60 @@
+(()=>{
+// стрелка наверх
+const up=document.createElement('button');
+up.type='button';up.textContent='↑';up.title='Наверх';up.setAttribute('aria-label','Наверх');up.hidden=true;
+up.style.cssText='position:fixed;right:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + 5rem);width:3.2rem;height:3.2rem;padding:0;border-radius:50%;font-size:1.5rem;z-index:5;box-shadow:0 4px 14px #0005';
+up.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+addEventListener('scroll',()=>up.hidden=scrollY<300,{passive:true});
+document.body.append(up);
+
+// обезьянка
+const pet=document.createElement('img');
+pet.src='monkey.png';pet.alt='';pet.draggable=false;
+pet.style.cssText='position:fixed;left:0;top:0;width:72px;height:72px;z-index:20;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 8px #ff9000)';
+document.body.append(pet);
+const S=72,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W=()=>Math.max(0,document.documentElement.clientWidth-S),H=()=>Math.max(0,innerHeight-S);
+let x=20,y=0,vx=calm?0:160,vy=0,angle=0,held=false,gx=0,gy=0,trail=[],last=performance.now(),think=2;
+
+pet.addEventListener('pointerdown',e=>{
+  e.preventDefault();held=true;pet.setPointerCapture(e.pointerId);pet.style.cursor='grabbing';
+  gx=e.clientX-x;gy=e.clientY-y;vx=vy=0;trail=[[e.clientX,e.clientY,e.timeStamp]];
+});
+pet.addEventListener('pointermove',e=>{
+  if(!held)return;
+  x=Math.min(W(),Math.max(0,e.clientX-gx));y=Math.min(H(),Math.max(0,e.clientY-gy));
+  trail.push([e.clientX,e.clientY,e.timeStamp]);
+  while(trail.length>2&&e.timeStamp-trail[0][2]>100)trail.shift();
+});
+function drop(e){
+  if(!held)return;held=false;pet.style.cursor='grab';
+  const [px,py,t]=trail[0],dt=(e.timeStamp-t)/1000;
+  if(dt>0){const clamp=v=>Math.max(-2500,Math.min(2500,v));vx=clamp((e.clientX-px)/dt);vy=clamp((e.clientY-py)/dt)}
+}
+pet.addEventListener('pointerup',drop);pet.addEventListener('pointercancel',drop);
+
+function frame(now){
+  const dt=Math.min(.03,(now-last)/1000);last=now;
+  if(!held){
+    const floor=y>=H()-1&&Math.abs(vy)<60;
+    if(floor){
+      y=H();vy=0;think-=dt;
+      if(Math.abs(vx)>260)vx*=Math.pow(.2,dt);      // тормозит после броска
+      else if(think<0&&!calm){                      // бежит, прыгает, меняет сторону
+        think=1+Math.random()*3;
+        vx=(Math.random()<.5?-1:1)*(80+Math.random()*180);
+        if(Math.random()<.35)vy=-(500+Math.random()*500);
+      }else if(calm)vx*=Math.pow(.05,dt);
+    }else vy+=1800*dt;
+    x+=vx*dt;y+=vy*dt;
+    if(x<0){x=0;vx=Math.abs(vx)*.8}
+    if(x>W()){x=W();vx=-Math.abs(vx)*.8}
+    if(y<0){y=0;vy=Math.abs(vy)*.6}
+    if(y>H()){y=H();vy=vy>200?-vy*.6:0;vx*=.92}
+    angle=floor?(Math.abs(vx)>20?Math.sin(now/80)*12:0):angle+vx*dt*.6;
+  }else angle=0;
+  pet.style.transform='translate('+x+'px,'+y+'px) rotate('+angle+'deg)';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
