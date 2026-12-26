@@ -121,10 +121,11 @@ let covers={};
 function fileName(f){
   const dot=f.name.lastIndexOf('.'),base=[...(dot>0?f.name.slice(0,dot):f.name)].slice(0,50).join('');
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(base))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
-  return crypto.randomUUID()+'~'+code+'.'+(dot>0?f.name.slice(dot+1).toLowerCase():'jpg');
+  const ext=dot>0?f.name.slice(dot+1).toLowerCase().replace(/[^a-z0-9]/g,''):'';
+  return crypto.randomUUID()+'!'+code+'.'+(ext||'jpg');
 }
 function originalName(path){
-  const m=path.match(/~([\w-]*)\.(\w+)$/);if(!m)return '';
+  const m=path.match(/!([\w-]*)\.(\w+)$/);if(!m)return '';
   try{return new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))+'.'+m[2]}catch(e){return ''}
 }
 const pictureUrl=id=>db.storage.from('pics').getPublicUrl(id).data.publicUrl;
